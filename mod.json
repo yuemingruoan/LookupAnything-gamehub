@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "package_id": "com.gamehub.stardew.lookup_anything",
+  "kind": "mod",
+  "version": "1.0.0",
+  "name": "Lookup Anything",
+  "description": "Press F1 (or LB+X on gamepad) to inspect live metadata for NPCs, crops, world objects, machines, farm animals, monsters, trees, and hovered menu items in Stardew Valley 1.6.",
+  "authors": [
+    "Pathoschild",
+    "GameHub Adaptation"
+  ],
+  "game": {
+    "id": "steam:413150"
+  },
+  "environment": {
+    "game_os": [
+      "windows"
+    ],
+    "arches": [
+      "x64"
+    ]
+  },
+  "requires_interfaces": {
+    "gamehub.plugin": "^1.0.0",
+    "gamehub.writeback": "^1.0.0"
+  },
+  "uses": {
+    "gamehub.plugin": [
+      {
+        "entry": "LookupAnything.ghmod.dll",
+        "kind": "managed",
+        "enabled_by_default": true,
+        "config_file": "config.json"
+      }
+    ],
+    "gamehub.writeback": [
+      {
+        "path": "GameHubMods/com.gamehub.stardew.lookup_anything/config.json",
+        "root": "game_dir",
+        "persist": true
+      }
+    ]
+  }
+}

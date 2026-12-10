@@ -1,0 +1,22 @@
+{
+  "manifest": "mod.json",
+  "out": "dist/com.gamehub.stardew.lookup_anything-1.0.0.zip",
+  "files": [
+    {
+      "from": "LookupAnything.ghmod.dll",
+      "to": "LookupAnything.ghmod.dll"
+    },
+    {
+      "from": "config.json",
+      "to": "config.json"
+    },
+    {
+      "from": "LICENSE",
+      "to": "LICENSE"
+    },
+    {
+      "from": "README.md",
+      "to": "README.md"
+    }
+  ]
+}
