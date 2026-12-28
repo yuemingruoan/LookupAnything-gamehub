@@ -12,6 +12,7 @@ public sealed class LookupAnythingMod : IGameHubMod
     public void Initialize(IGameHubHost host)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
+        ModI18n.Initialize(_host.ModDirectory);
         _config = _host.Config.Read<ModConfig>();
 
         _host.Events.ButtonPressed += OnButtonPressed;

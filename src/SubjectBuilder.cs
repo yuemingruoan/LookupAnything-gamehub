@@ -11,7 +11,7 @@ namespace LookupAnything;
 
 internal static class SubjectBuilder
 {
-    private static readonly Dictionary<int, string> CategoryNames = new()
+    private static readonly Dictionary<int, string> CategoryDefaults = new()
     {
         [-2] = "All Gems",
         [-4] = "All Fish",
@@ -42,15 +42,15 @@ internal static class SubjectBuilder
         bool isMet = player != null && player.friendshipData.TryGetValue(npc.Name, out var friendship);
         friendship = isMet ? player!.friendshipData[npc.Name] : null;
 
-        string role = "Villager";
+        string role = ModI18n.Get("npc.role.villager", "Villager");
         if (friendship != null && friendship.IsMarried())
-            role = "Spouse";
+            role = ModI18n.Get("npc.role.spouse", "Spouse");
         else if (friendship != null && friendship.IsRoommate())
-            role = "Roommate";
+            role = ModI18n.Get("npc.role.roommate", "Roommate");
         else if (friendship != null && friendship.IsDating())
-            role = "Dating";
+            role = ModI18n.Get("npc.role.dating", "Dating");
         else if (npc.datable.Value)
-            role = "Villager (Romanceable)";
+            role = ModI18n.Get("npc.role.romanceable", "Villager (Romanceable)");
 
         var subject = new LookupSubject(displayName, role)
         {
@@ -60,11 +60,11 @@ internal static class SubjectBuilder
         // Birthday
         if (!string.IsNullOrWhiteSpace(npc.Birthday_Season) && npc.Birthday_Day > 0)
         {
-            string season = Capitalize(npc.Birthday_Season);
+            string season = FormatSeasonName(npc.Birthday_Season);
             string bdayText = npc.isBirthday()
-                ? $"{season} {npc.Birthday_Day} (TODAY!)"
-                : $"{season} {npc.Birthday_Day}";
-            subject.AddField("Birthday", bdayText, npc.isBirthday() ? new Color(185, 36, 98) : null);
+                ? ModI18n.Format("npc.birthday.today", "{0} {1} (TODAY!)", season, npc.Birthday_Day)
+                : ModI18n.Format("npc.birthday.normal", "{0} {1}", season, npc.Birthday_Day);
+            subject.AddField(ModI18n.Get("npc.field.birthday", "Birthday"), bdayText, npc.isBirthday() ? new Color(185, 36, 98) : null);
         }
 
         // Friendship
@@ -74,16 +74,23 @@ internal static class SubjectBuilder
             int maxHearts = friendship.IsMarried() ? 14 : 10;
             int remainder = friendship.Points % NPC.friendshipPointsPerHeartLevel;
             int needed = NPC.friendshipPointsPerHeartLevel - remainder;
-            string nextInfo = hearts < maxHearts ? $" ({needed} pts to next heart)" : " (Max)";
-            subject.AddField("Friendship", $"{hearts} / {maxHearts} Hearts [{friendship.Points} pts]{nextInfo}", new Color(172, 42, 62));
+            string nextInfo = hearts < maxHearts
+                ? ModI18n.Format("npc.friendship.next", " ({0} pts to next heart)", needed)
+                : ModI18n.Get("npc.friendship.max", " (Max)");
+            subject.AddField(
+                ModI18n.Get("npc.field.friendship", "Friendship"),
+                ModI18n.Format("npc.friendship.value", "{0} / {1} Hearts [{2} pts]{3}", hearts, maxHearts, friendship.Points, nextInfo),
+                new Color(172, 42, 62));
 
-            string talkStatus = friendship.TalkedToToday ? "Talked today" : "Not talked today";
-            string giftStatus = $"Gifts today: {friendship.GiftsToday}/1, this week: {friendship.GiftsThisWeek}/{NPC.maxGiftsPerWeek}";
-            subject.AddField("Interaction", $"{talkStatus}  |  {giftStatus}");
+            string talkStatus = friendship.TalkedToToday
+                ? ModI18n.Get("npc.talk.yes", "Talked today")
+                : ModI18n.Get("npc.talk.no", "Not talked today");
+            string giftStatus = ModI18n.Format("npc.gifts.status", "Gifts today: {0}/1, this week: {1}/{2}", friendship.GiftsToday, friendship.GiftsThisWeek, NPC.maxGiftsPerWeek);
+            subject.AddField(ModI18n.Get("npc.field.interaction", "Interaction"), $"{talkStatus}  |  {giftStatus}");
         }
         else
         {
-            subject.AddField("Friendship", "Not yet met (0 Hearts)");
+            subject.AddField(ModI18n.Get("npc.field.friendship", "Friendship"), ModI18n.Get("npc.friendship.not_met", "Not yet met (0 Hearts)"));
         }
 
         // Current Location & Tile
@@ -91,13 +98,15 @@ internal static class SubjectBuilder
         {
             string locName = GetLocationDisplayName(npc.currentLocation);
             Point tile = npc.TilePoint;
-            subject.AddField("Location", $"{locName} (Tile {tile.X}, {tile.Y})");
+            subject.AddField(
+                ModI18n.Get("npc.field.location", "Location"),
+                ModI18n.Format("npc.location.value", "{0} (Tile {1}, {2})", locName, tile.X, tile.Y));
         }
 
         // Schedule hint
         string scheduleSummary = BuildScheduleHint(npc);
         if (!string.IsNullOrWhiteSpace(scheduleSummary))
-            subject.AddField("Schedule", scheduleSummary);
+            subject.AddField(ModI18n.Get("npc.field.schedule", "Schedule"), scheduleSummary);
 
         // Loved & Liked Gifts from Game1.NPCGiftTastes
         if (Game1.NPCGiftTastes != null && Game1.NPCGiftTastes.TryGetValue(npc.Name, out string? tasteData) && !string.IsNullOrWhiteSpace(tasteData))
@@ -107,19 +116,19 @@ internal static class SubjectBuilder
             {
                 string loved = ResolveGiftTasteList(parts[1]);
                 if (!string.IsNullOrWhiteSpace(loved))
-                    subject.AddField("Loved Gifts", loved, new Color(28, 118, 42));
+                    subject.AddField(ModI18n.Get("npc.field.loved_gifts", "Loved Gifts"), loved, new Color(28, 118, 42));
             }
             if (parts.Length > 3)
             {
                 string liked = ResolveGiftTasteList(parts[3]);
                 if (!string.IsNullOrWhiteSpace(liked))
-                    subject.AddField("Liked Gifts", liked);
+                    subject.AddField(ModI18n.Get("npc.field.liked_gifts", "Liked Gifts"), liked);
             }
             if (parts.Length > 7)
             {
                 string hated = ResolveGiftTasteList(parts[7]);
                 if (!string.IsNullOrWhiteSpace(hated))
-                    subject.AddField("Hated Gifts", hated, new Color(155, 45, 35));
+                    subject.AddField(ModI18n.Get("npc.field.hated_gifts", "Hated Gifts"), hated, new Color(155, 45, 35));
             }
         }
 
@@ -131,9 +140,11 @@ internal static class SubjectBuilder
         string harvestId = crop.indexOfHarvest.Value ?? "";
         var harvestData = !string.IsNullOrWhiteSpace(harvestId) ? ItemRegistry.GetData(harvestId) : null;
         string cropName = harvestData?.DisplayName
-            ?? (crop.forageCrop.Value ? GetForageCropName(crop.whichForageCrop.Value) : "Unknown Crop");
+            ?? (crop.forageCrop.Value ? GetForageCropName(crop.whichForageCrop.Value) : ModI18n.Get("crop.unknown", "Unknown Crop"));
 
-        string subtitle = string.IsNullOrWhiteSpace(containerNote) ? "Crop" : $"Crop ({containerNote})";
+        string subtitle = string.IsNullOrWhiteSpace(containerNote)
+            ? ModI18n.Get("crop.subtitle", "Crop")
+            : ModI18n.Format("crop.subtitle_container", "Crop ({0})", containerNote);
         var subject = new LookupSubject(cropName, subtitle, harvestData?.Description);
 
         if (harvestData != null)
@@ -144,7 +155,7 @@ internal static class SubjectBuilder
 
         if (crop.dead.Value)
         {
-            subject.AddField("Status", "Dead (withered)", new Color(160, 35, 35));
+            subject.AddField(ModI18n.Get("crop.field.status", "Status"), ModI18n.Get("crop.status.dead", "Dead (withered)"), new Color(160, 35, 35));
             return subject;
         }
 
@@ -155,28 +166,37 @@ internal static class SubjectBuilder
 
         if (ready)
         {
-            subject.AddField("Growth", "READY TO HARVEST!", new Color(24, 128, 38));
+            subject.AddField(ModI18n.Get("crop.field.growth", "Growth"), ModI18n.Get("crop.growth.ready", "READY TO HARVEST!"), new Color(24, 128, 38));
         }
         else
         {
-            subject.AddField("Growth", $"Phase {currentPhase} / {totalPhases}  |  {daysLeft} day(s) remaining");
+            subject.AddField(
+                ModI18n.Get("crop.field.growth", "Growth"),
+                ModI18n.Format("crop.growth.progress", "Phase {0} / {1}  |  {2} day(s) remaining", currentPhase, totalPhases, daysLeft));
         }
 
         CropData? cropData = crop.GetData();
         if (cropData != null)
         {
             if (cropData.RegrowDays > 0)
-                subject.AddField("Regrowth", $"Regrows every {cropData.RegrowDays} day(s) after harvest");
+                subject.AddField(
+                    ModI18n.Get("crop.field.regrowth", "Regrowth"),
+                    ModI18n.Format("crop.regrowth.value", "Regrows every {0} day(s) after harvest", cropData.RegrowDays));
 
             if (cropData.Seasons != null && cropData.Seasons.Count > 0)
-                subject.AddField("Seasons", string.Join(", ", cropData.Seasons.Select(s => s.ToString())));
+                subject.AddField(
+                    ModI18n.Get("crop.field.seasons", "Seasons"),
+                    string.Join(", ", cropData.Seasons.Select(s => FormatSeasonName(s.ToString()))));
         }
 
         bool watered = dirt.state.Value == HoeDirt.watered;
-        subject.AddField("Watered Today", watered ? "Yes" : "No (needs watering)", watered ? new Color(26, 102, 168) : new Color(168, 72, 24));
+        subject.AddField(
+            ModI18n.Get("crop.field.watered", "Watered Today"),
+            watered ? ModI18n.Get("common.yes", "Yes") : ModI18n.Get("crop.watered.no", "No (needs watering)"),
+            watered ? new Color(26, 102, 168) : new Color(168, 72, 24));
 
         string fertName = ResolveFertilizerName(dirt.fertilizer.Value);
-        subject.AddField("Fertilizer", fertName);
+        subject.AddField(ModI18n.Get("crop.field.fertilizer", "Fertilizer"), fertName);
 
         if (!string.IsNullOrWhiteSpace(harvestId))
         {
@@ -185,7 +205,7 @@ internal static class SubjectBuilder
             {
                 int price = sample.sellToStorePrice();
                 if (price > 0)
-                    subject.AddField("Base Sell Price", $"{price:N0}g");
+                    subject.AddField(ModI18n.Get("crop.field.base_price", "Base Sell Price"), $"{price:N0}g");
             }
         }
 
@@ -196,7 +216,9 @@ internal static class SubjectBuilder
     {
         string category = obj.getCategoryName();
         if (string.IsNullOrWhiteSpace(category))
-            category = obj.bigCraftable.Value ? "Craftable / Machine" : "World Object";
+            category = obj.bigCraftable.Value
+                ? ModI18n.Get("object.category.craftable", "Craftable / Machine")
+                : ModI18n.Get("object.category.world", "World Object");
 
         var subject = new LookupSubject(obj.DisplayName, category, obj.getDescription())
         {
@@ -212,16 +234,25 @@ internal static class SubjectBuilder
                 string heldQuality = FormatQuality(held.Quality);
                 int heldPrice = held.sellToStorePrice();
                 string priceSuffix = heldPrice > 0 ? $" ({heldPrice:N0}g)" : "";
-                subject.AddField("Producing / Holding", $"{held.DisplayName} x{held.Stack} [{heldQuality}]{priceSuffix}", new Color(36, 98, 148));
+                subject.AddField(
+                    ModI18n.Get("object.field.producing", "Producing / Holding"),
+                    $"{held.DisplayName} x{held.Stack} [{heldQuality}]{priceSuffix}",
+                    new Color(36, 98, 148));
             }
 
             if (obj.readyForHarvest.Value || obj.MinutesUntilReady <= 0)
             {
-                subject.AddField("Machine Status", "READY TO COLLECT!", new Color(24, 128, 38));
+                subject.AddField(
+                    ModI18n.Get("object.field.machine_status", "Machine Status"),
+                    ModI18n.Get("object.machine.ready", "READY TO COLLECT!"),
+                    new Color(24, 128, 38));
             }
             else
             {
-                subject.AddField("Time Remaining", FormatMinutes(obj.MinutesUntilReady), new Color(158, 92, 16));
+                subject.AddField(
+                    ModI18n.Get("object.field.time_remaining", "Time Remaining"),
+                    FormatMinutes(obj.MinutesUntilReady),
+                    new Color(158, 92, 16));
             }
         }
 
@@ -233,7 +264,7 @@ internal static class SubjectBuilder
     {
         string category = item.getCategoryName();
         if (string.IsNullOrWhiteSpace(category))
-            category = "Item";
+            category = ModI18n.Get("object.category.item", "Item");
 
         var subject = new LookupSubject(item.DisplayName, category, item.getDescription())
         {
@@ -249,7 +280,7 @@ internal static class SubjectBuilder
         string name = string.IsNullOrWhiteSpace(animal.displayName) ? animal.Name : animal.displayName;
         string type = string.IsNullOrWhiteSpace(animal.displayType) ? animal.type.Value : animal.displayType;
 
-        var subject = new LookupSubject(name, $"Farm Animal ({type})");
+        var subject = new LookupSubject(name, ModI18n.Format("animal.subtitle", "Farm Animal ({0})", type));
         if (animal.Sprite?.Texture != null)
         {
             subject.PreviewTexture = animal.Sprite.Texture;
@@ -257,19 +288,35 @@ internal static class SubjectBuilder
         }
 
         int hearts = animal.friendshipTowardFarmer.Value / 200;
-        subject.AddField("Friendship", $"{hearts} / 5 Hearts ({animal.friendshipTowardFarmer.Value} / 1000 pts)", new Color(172, 42, 62));
-        subject.AddField("Happiness", $"{animal.happiness.Value} / 255");
-        subject.AddField("Maturity", animal.isBaby() ? $"Baby ({animal.age.Value} days old)" : $"Adult ({animal.age.Value} days old)");
-        subject.AddField("Care Today", $"Petted: {(animal.wasPet.Value ? "Yes" : "No")}  |  Fed: {(animal.fullness.Value > 0 ? "Yes" : "No")}");
+        subject.AddField(
+            ModI18n.Get("animal.field.friendship", "Friendship"),
+            ModI18n.Format("animal.friendship.value", "{0} / 5 Hearts ({1} / 1000 pts)", hearts, animal.friendshipTowardFarmer.Value),
+            new Color(172, 42, 62));
+        subject.AddField(ModI18n.Get("animal.field.happiness", "Happiness"), $"{animal.happiness.Value} / 255");
+        subject.AddField(
+            ModI18n.Get("animal.field.maturity", "Maturity"),
+            animal.isBaby()
+                ? ModI18n.Format("animal.maturity.baby", "Baby ({0} days old)", animal.age.Value)
+                : ModI18n.Format("animal.maturity.adult", "Adult ({0} days old)", animal.age.Value));
+        subject.AddField(
+            ModI18n.Get("animal.field.care", "Care Today"),
+            ModI18n.Format(
+                "animal.care.value",
+                "Petted: {0}  |  Fed: {1}",
+                animal.wasPet.Value ? ModI18n.Get("common.yes", "Yes") : ModI18n.Get("common.no", "No"),
+                animal.fullness.Value > 0 ? ModI18n.Get("common.yes", "Yes") : ModI18n.Get("common.no", "No")));
 
         string mood = animal.getMoodMessage();
         if (!string.IsNullOrWhiteSpace(mood))
-            subject.AddField("Mood", mood);
+            subject.AddField(ModI18n.Get("animal.field.mood", "Mood"), mood);
 
         if (!string.IsNullOrWhiteSpace(animal.currentProduce.Value))
         {
             var prod = ItemRegistry.GetData(animal.currentProduce.Value);
-            subject.AddField("Ready Produce", $"{prod?.DisplayName ?? animal.currentProduce.Value} ({FormatQuality(animal.produceQuality.Value)})", new Color(24, 128, 38));
+            subject.AddField(
+                ModI18n.Get("animal.field.ready_produce", "Ready Produce"),
+                $"{prod?.DisplayName ?? animal.currentProduce.Value} ({FormatQuality(animal.produceQuality.Value)})",
+                new Color(24, 128, 38));
         }
 
         FarmAnimalData? data = animal.GetAnimalData();
@@ -294,17 +341,17 @@ internal static class SubjectBuilder
                     if (!string.IsNullOrWhiteSpace(p.ItemId))
                     {
                         var pd = ItemRegistry.GetData(p.ItemId);
-                        produces.Add($"{pd?.DisplayName ?? p.ItemId} (Deluxe)");
+                        produces.Add(ModI18n.Format("animal.produce.deluxe", "{0} (Deluxe)", pd?.DisplayName ?? p.ItemId));
                     }
                 }
             }
             if (produces.Count > 0)
-                subject.AddField("Possible Produce", string.Join(", ", produces.Distinct()));
+                subject.AddField(ModI18n.Get("animal.field.possible_produce", "Possible Produce"), string.Join(", ", produces.Distinct()));
         }
 
         int sellPrice = animal.getSellPrice();
         if (sellPrice > 0)
-            subject.AddField("Sell Value", $"{sellPrice:N0}g");
+            subject.AddField(ModI18n.Get("animal.field.sell_value", "Sell Value"), $"{sellPrice:N0}g");
 
         return subject;
     }
@@ -312,16 +359,16 @@ internal static class SubjectBuilder
     public static LookupSubject BuildMonster(Monster monster)
     {
         string name = string.IsNullOrWhiteSpace(monster.displayName) ? monster.Name : monster.displayName;
-        var subject = new LookupSubject(name, "Monster");
+        var subject = new LookupSubject(name, ModI18n.Get("monster.subtitle", "Monster"));
         if (monster.Sprite?.Texture != null)
         {
             subject.PreviewTexture = monster.Sprite.Texture;
             subject.PreviewSourceRect = monster.Sprite.SourceRect;
         }
 
-        subject.AddField("Health", $"{monster.Health} / {monster.MaxHealth} HP", new Color(175, 36, 36));
-        subject.AddField("Damage", $"{monster.DamageToFarmer} contact damage");
-        subject.AddField("XP Reward", $"{monster.ExperienceGained} Combat XP");
+        subject.AddField(ModI18n.Get("monster.field.health", "Health"), $"{monster.Health} / {monster.MaxHealth} HP", new Color(175, 36, 36));
+        subject.AddField(ModI18n.Get("monster.field.damage", "Damage"), ModI18n.Format("monster.damage.value", "{0} contact damage", monster.DamageToFarmer));
+        subject.AddField(ModI18n.Get("monster.field.xp", "XP Reward"), ModI18n.Format("monster.xp.value", "{0} Combat XP", monster.ExperienceGained));
 
         var dropCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (string itemId in monster.objectsToDrop)
@@ -346,11 +393,11 @@ internal static class SubjectBuilder
         if (dropCounts.Count > 0)
         {
             string drops = string.Join(", ", dropCounts.Select(kv => kv.Value > 1 ? $"{kv.Key} x{kv.Value}" : kv.Key));
-            subject.AddField("Potential Drops", drops);
+            subject.AddField(ModI18n.Get("monster.field.drops", "Potential Drops"), drops);
         }
         else
         {
-            subject.AddField("Potential Drops", "None");
+            subject.AddField(ModI18n.Get("monster.field.drops", "Potential Drops"), ModI18n.Get("common.none", "None"));
         }
 
         return subject;
@@ -359,57 +406,80 @@ internal static class SubjectBuilder
     public static LookupSubject BuildFruitTree(FruitTree tree)
     {
         var data = tree.GetData();
-        string title = "Fruit Tree";
+        string title = ModI18n.Get("tree.fruit.title_generic", "Fruit Tree");
         if (data?.Fruit != null && data.Fruit.Count > 0)
         {
             var fruitData = ItemRegistry.GetData(data.Fruit[0].ItemId);
             if (fruitData != null)
-                title = $"{fruitData.DisplayName} Tree";
+                title = ModI18n.Format("tree.fruit.title_named", "{0} Tree", fruitData.DisplayName);
         }
 
-        var subject = new LookupSubject(title, "Fruit Tree");
+        var subject = new LookupSubject(title, ModI18n.Get("tree.fruit.subtitle", "Fruit Tree"));
         if (tree.daysUntilMature.Value > 0)
-            subject.AddField("Maturity", $"Growing ({tree.daysUntilMature.Value} days until mature)");
+            subject.AddField(
+                ModI18n.Get("tree.fruit.field.maturity", "Maturity"),
+                ModI18n.Format("tree.fruit.growing", "Growing ({0} days until mature)", tree.daysUntilMature.Value));
         else
-            subject.AddField("Maturity", "Mature", new Color(24, 128, 38));
+            subject.AddField(
+                ModI18n.Get("tree.fruit.field.maturity", "Maturity"),
+                ModI18n.Get("tree.fruit.mature", "Mature"),
+                new Color(24, 128, 38));
 
-        subject.AddField("Fruit On Tree", $"{tree.fruit.Count} / {FruitTree.maxFruitsOnTrees}");
-        subject.AddField("In Season Here", tree.IsInSeasonHere() ? "Yes" : "No");
+        subject.AddField(ModI18n.Get("tree.fruit.field.count", "Fruit On Tree"), $"{tree.fruit.Count} / {FruitTree.maxFruitsOnTrees}");
+        subject.AddField(
+            ModI18n.Get("tree.fruit.field.in_season", "In Season Here"),
+            tree.IsInSeasonHere() ? ModI18n.Get("common.yes", "Yes") : ModI18n.Get("common.no", "No"));
         return subject;
     }
 
     public static LookupSubject BuildWildTree(Tree tree)
     {
         string stage = tree.stump.Value
-            ? "Stump"
+            ? ModI18n.Get("tree.wild.stump", "Stump")
             : tree.growthStage.Value >= Tree.treeStage
-                ? "Fully Grown"
-                : $"Stage {tree.growthStage.Value} / {Tree.treeStage}";
+                ? ModI18n.Get("tree.wild.full", "Fully Grown")
+                : ModI18n.Format("tree.wild.stage", "Stage {0} / {1}", tree.growthStage.Value, Tree.treeStage);
 
-        var subject = new LookupSubject($"Wild Tree ({tree.treeType.Value})", "Tree");
-        subject.AddField("Growth", stage);
-        subject.AddField("Status", $"Fertilized: {(tree.fertilized.Value ? "Yes" : "No")}  |  Tapped: {(tree.tapped.Value ? "Yes" : "No")}  |  Moss: {(tree.hasMoss.Value ? "Yes" : "No")}");
+        var subject = new LookupSubject(
+            ModI18n.Format("tree.wild.title", "Wild Tree ({0})", tree.treeType.Value),
+            ModI18n.Get("tree.wild.subtitle", "Tree"));
+        subject.AddField(ModI18n.Get("tree.wild.field.growth", "Growth"), stage);
+        subject.AddField(
+            ModI18n.Get("tree.wild.field.status", "Status"),
+            ModI18n.Format(
+                "tree.wild.status.value",
+                "Fertilized: {0}  |  Tapped: {1}  |  Moss: {2}",
+                tree.fertilized.Value ? ModI18n.Get("common.yes", "Yes") : ModI18n.Get("common.no", "No"),
+                tree.tapped.Value ? ModI18n.Get("common.yes", "Yes") : ModI18n.Get("common.no", "No"),
+                tree.hasMoss.Value ? ModI18n.Get("common.yes", "Yes") : ModI18n.Get("common.no", "No")));
         return subject;
     }
 
     private static void AppendCommonItemFields(LookupSubject subject, Item item, ModConfig config)
     {
-        subject.AddField("Quality", FormatQuality(item.Quality));
+        subject.AddField(ModI18n.Get("item.field.quality", "Quality"), FormatQuality(item.Quality));
 
         int unitPrice = item.sellToStorePrice();
         if (unitPrice > 0)
         {
             if (item.Stack > 1)
-                subject.AddField("Sell Value", $"{unitPrice:N0}g each  |  {unitPrice * item.Stack:N0}g stack ({item.Stack})", new Color(138, 92, 12));
+                subject.AddField(
+                    ModI18n.Get("item.field.sell_value", "Sell Value"),
+                    ModI18n.Format("item.sell_value.stack", "{0:N0}g each  |  {1:N0}g stack ({2})", unitPrice, unitPrice * item.Stack, item.Stack),
+                    new Color(138, 92, 12));
             else
-                subject.AddField("Sell Value", $"{unitPrice:N0}g", new Color(138, 92, 12));
+                subject.AddField(ModI18n.Get("item.field.sell_value", "Sell Value"), $"{unitPrice:N0}g", new Color(138, 92, 12));
         }
 
         if (item is SObject sObj && sObj.Edibility != SObject.inedible)
         {
             int stamina = sObj.staminaRecoveredOnConsumption();
             int health = sObj.healthRecoveredOnConsumption();
-            subject.AddField("Edibility", $"Energy: {(stamina >= 0 ? "+" : "")}{stamina}  |  Health: {(health >= 0 ? "+" : "")}{health}");
+            string staminaText = (stamina >= 0 ? "+" : "") + stamina;
+            string healthText = (health >= 0 ? "+" : "") + health;
+            subject.AddField(
+                ModI18n.Get("item.field.edibility", "Edibility"),
+                ModI18n.Format("item.edibility.value", "Energy: {0}  |  Health: {1}", staminaText, healthText));
         }
 
         if (config.ShowGiftTastesOnItems && item.canBeGivenAsGift())
@@ -436,9 +506,9 @@ internal static class SubjectBuilder
             {
                 lovers.Sort(StringComparer.OrdinalIgnoreCase);
                 string summary = lovers.Count > 12
-                    ? string.Join(", ", lovers.Take(12)) + $" (+{lovers.Count - 12} more)"
+                    ? string.Join(", ", lovers.Take(12)) + ModI18n.Format("item.loved_by.more", " (+{0} more)", lovers.Count - 12)
                     : string.Join(", ", lovers);
-                subject.AddField("Loved By", summary, new Color(28, 118, 42));
+                subject.AddField(ModI18n.Get("item.field.loved_by", "Loved By"), summary, new Color(28, 118, 42));
             }
         }
     }
@@ -470,7 +540,7 @@ internal static class SubjectBuilder
     private static string ResolveFertilizerName(string? fertId)
     {
         if (string.IsNullOrWhiteSpace(fertId))
-            return "None";
+            return ModI18n.Get("common.none", "None");
 
         var data = ItemRegistry.GetData(fertId) ?? ItemRegistry.GetData("(O)" + fertId);
         return data?.DisplayName ?? fertId;
@@ -486,8 +556,8 @@ internal static class SubjectBuilder
         {
             if (int.TryParse(token, out int catId) && catId < 0)
             {
-                if (CategoryNames.TryGetValue(catId, out string? catName))
-                    names.Add(catName);
+                if (CategoryDefaults.TryGetValue(catId, out string? catDefault))
+                    names.Add(ModI18n.Get($"category.{catId}", catDefault));
                 continue;
             }
 
@@ -536,38 +606,53 @@ internal static class SubjectBuilder
         if (!string.IsNullOrWhiteSpace(loc.DisplayName))
             return loc.DisplayName;
         string? d = loc.GetDisplayName();
-        return !string.IsNullOrWhiteSpace(d) ? d : loc.NameOrUniqueName ?? loc.Name ?? "Unknown";
+        return !string.IsNullOrWhiteSpace(d) ? d : loc.NameOrUniqueName ?? loc.Name ?? ModI18n.Get("common.unknown", "Unknown");
     }
 
     private static string GetForageCropName(string? which) => which switch
     {
-        "1" => "Spring Onion",
-        "2" => "Ginger",
-        _ => "Forage Crop"
+        "1" => ModI18n.Get("crop.forage.spring_onion", "Spring Onion"),
+        "2" => ModI18n.Get("crop.forage.ginger", "Ginger"),
+        _ => ModI18n.Get("crop.forage.generic", "Forage Crop")
     };
 
     private static string FormatQuality(int quality) => quality switch
     {
-        SObject.medQuality => "Silver",
-        SObject.highQuality => "Gold",
-        SObject.bestQuality => "Iridium",
-        _ => "Normal"
+        SObject.medQuality => ModI18n.Get("quality.silver", "Silver"),
+        SObject.highQuality => ModI18n.Get("quality.gold", "Gold"),
+        SObject.bestQuality => ModI18n.Get("quality.iridium", "Iridium"),
+        _ => ModI18n.Get("quality.normal", "Normal")
     };
 
     private static string FormatMinutes(int totalMinutes)
     {
         if (totalMinutes <= 0)
-            return "Ready";
+            return ModI18n.Get("common.ready", "Ready");
 
         int days = totalMinutes / 1440;
         int hours = (totalMinutes % 1440) / 60;
         int mins = totalMinutes % 60;
 
         if (days > 0)
-            return $"{totalMinutes:N0} min ({days}d {hours}h {mins}m)";
+            return ModI18n.Format("duration.days", "{0:N0} min ({1}d {2}h {3}m)", totalMinutes, days, hours, mins);
         if (hours > 0)
-            return $"{totalMinutes:N0} min ({hours}h {mins}m)";
-        return $"{mins} min";
+            return ModI18n.Format("duration.hours", "{0:N0} min ({1}h {2}m)", totalMinutes, hours, mins);
+        return ModI18n.Format("duration.minutes", "{0} min", mins);
+    }
+
+    private static string FormatSeasonName(string? season)
+    {
+        if (string.IsNullOrWhiteSpace(season))
+            return "";
+
+        return season.Trim().ToLowerInvariant() switch
+        {
+            "spring" => ModI18n.Get("season.spring", "Spring"),
+            "summer" => ModI18n.Get("season.summer", "Summer"),
+            "fall" => ModI18n.Get("season.fall", "Fall"),
+            "winter" => ModI18n.Get("season.winter", "Winter"),
+            _ => Capitalize(season)
+        };
     }
 
     private static string Capitalize(string s)
