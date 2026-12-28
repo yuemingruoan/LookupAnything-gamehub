@@ -78,7 +78,7 @@ internal static class SubjectResolver
         if (TryGetObjectAt(location, tileVec, out var worldObj) && worldObj != null)
         {
             if (worldObj is IndoorPot pot && pot.hoeDirt.Value?.crop != null)
-                return SubjectBuilder.BuildCrop(pot.hoeDirt.Value, pot.hoeDirt.Value.crop, "Garden Pot");
+                return SubjectBuilder.BuildCrop(pot.hoeDirt.Value, pot.hoeDirt.Value.crop, ModI18n.Get("crop.container.garden_pot", "Garden Pot"));
 
             return SubjectBuilder.BuildWorldObject(worldObj, config);
         }

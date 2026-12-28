@@ -3,6 +3,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>LookupAnything.ghmod</AssemblyName>
     <RootNamespace>LookupAnything</RootNamespace>
+    <Version>1.0.1</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>10.0</LangVersion>
@@ -36,6 +37,10 @@
       <HintPath>$(StardewRefsDir)\xTile.dll</HintPath>
       <Private>false</Private>
     </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\i18n\*.json" LogicalName="i18n/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Target Name="CopyToPackageRoot" AfterTargets="Build">

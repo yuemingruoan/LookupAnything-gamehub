@@ -248,8 +248,8 @@ internal sealed class LookupMenu : IClickableMenu
             DrawScrollbar(b);
 
         // Footer hint
-        string scrollHint = _maxScroll > 0 ? "  |  Scroll: Mouse Wheel / Up-Down" : "";
-        string footer = $"[{_config.LookupKey}] or [ESC] Close{scrollHint}";
+        string scrollHint = _maxScroll > 0 ? ModI18n.Get("footer.scroll_hint", "  |  Scroll: Mouse Wheel / Up-Down") : "";
+        string footer = ModI18n.Format("footer.close_hint", "[{0}] or [ESC] Close{1}", _config.LookupKey, scrollHint);
         Utility.drawTextWithShadow(
             b,
             footer,
